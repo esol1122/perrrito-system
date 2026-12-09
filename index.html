@@ -1,757 +1,83 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>출결 및 숙제 관리 시스템</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-            font-size: 14px;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .status-btn {
-            transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .status-btn:active {
-            transform: scale(0.96);
-        }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col">
-
-    <!-- 상단 GNB -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-[1520px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
-            <!-- 실시간 동기화 상태 -->
-            <div class="flex items-center gap-2 min-w-0">
-                <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" title="데이터 동기화 상태"></span>
-                <span id="syncStatusText" class="text-xs font-semibold text-slate-600 truncate">클라우드 연결 준비 중...</span>
-            </div>
-
-            <!-- 우측 컨트롤 영역 -->
-            <div class="flex items-center gap-2 shrink-0">
-                <button onclick="openFirebaseConfigModal()" class="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition shadow-sm" title="여러 선생님 기기 실시간 동기화 설정 및 링크 공유">
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                    <span>실시간 공유</span>
-                </button>
-
-                <button id="manualSaveBtn" onclick="forceCloudSave()" class="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition shadow-sm" title="현재 데이터를 클라우드에 즉시 저장">
-                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                    <span>저장하기</span>
-                </button>
-
-                <div class="relative">
-                    <select id="classSelector" onchange="handleClassChange(this.value)" class="appearance-none bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#21375B] cursor-pointer">
-                    </select>
-                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                </div>
-
-                <button onclick="openEditClassModal()" class="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition" title="현재 선택된 반 정보 수정">
-                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">반 수정</span>
-                </button>
-
-                <button onclick="openClassModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-[#21375B] hover:bg-[#192A46] text-white rounded-lg text-xs sm:text-sm font-medium transition shadow-sm">
-                    <i data-lucide="folder-plus" class="w-4 h-4"></i>
-                    <span>반 관리</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- 메인 2단(좌·우) 분할 콘텐츠 영역 -->
-    <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-
+<!-- ... existing code ... -->
             <!-- [왼쪽 세로 단] 주간 일정 및 특이사항 (일~토 세로 배열) -->
             <aside class="lg:col-span-4 xl:col-span-3 bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5 lg:sticky lg:top-18">
                 <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-slate-100">
-                    <div class="flex items-center gap-1.5 min-w-0">
+                    <button type="button" onclick="openNativeDatePicker()" class="flex items-center gap-1.5 min-w-0 hover:bg-slate-100 px-1.5 py-1 -ml-1.5 rounded-lg transition cursor-pointer" title="달력 열기">
                         <i data-lucide="calendar-days" class="w-4 h-4 text-[#21375B] shrink-0"></i>
                         <h2 class="text-sm font-extrabold text-[#21375B] truncate">주간 일정 (일~토)</h2>
-                    </div>
+                    </button>
                     <div class="flex items-center gap-1 shrink-0">
-                        <span id="weekRangeLabel" class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded"></span>
-                        <button onclick="changeWeek(-7)" class="p-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 transition" title="이전 주">
-                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-                        </button>
-                        <button onclick="goToday()" class="px-2 py-0.5 bg-[#21375B] hover:bg-[#192A46] text-white rounded text-[11px] font-bold transition">오늘</button>
-                        <button onclick="changeWeek(7)" class="p-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-700 transition" title="다음 주">
-                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 일~토 7일 세로 카드 컨테이너 -->
-                <div id="weeklyCalendarList" class="space-y-1.5">
-                </div>
-            </aside>
-
-            <!-- [오른쪽 세로 단] 상단: 당일 특이사항 / 하단: 출석·숙제 체크 -->
-            <div class="lg:col-span-8 xl:col-span-9 space-y-3.5">
-
-                <!-- 1. 오른쪽 상단: 선택된 날짜의 당일 특이사항 + 미출석/숙제보충 요약 -->
-                <section class="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span id="dailyNoticeDateTitle" class="text-sm font-extrabold text-[#21375B]">당일 특이사항</span>
-                            <span id="summaryAttended" class="text-xs font-bold text-[#21375B] bg-slate-100 px-2 py-0.5 rounded">등원 0 / 0명</span>
-                        </div>
+<!-- ... existing code ... -->
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <span class="font-bold text-rose-600">미출석: <strong id="summaryUnattended" class="text-slate-700 font-semibold">없음</strong></span>
                             <span class="text-slate-300">|</span>
-                            <span class="font-bold text-amber-700">숙제보충: <strong id="summaryHomeworkIssue" class="text-slate-700 font-semibold">없음</strong></span>
+                            <span class="font-bold text-amber-700"><span id="summaryHomeworkLabel">숙제 미확인</span>: <strong id="summaryHomeworkIssue" class="text-slate-700 font-semibold">없음</strong></span>
                         </div>
                     </div>
                     <textarea id="dailyClassNoticeInput" rows="2" oninput="handleDailyNoticeChange(this.value)" placeholder="오늘 수업 당일 특이사항을 적어두세요 (예: 단원평가 실시, 결석생 보강 예약 등)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B] transition"></textarea>
                 </section>
-
-                <!-- 2. 오른쪽 하단: 출결 및 숙제 체크 / 누적 통계 -->
-                <div class="space-y-3">
-                    <!-- 컨트롤 툴바 -->
-                    <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <div class="flex p-0.5 bg-slate-100 rounded-lg border border-slate-200">
-                                <button id="tabDaily" onclick="switchTab('daily')" class="px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#21375B] text-white shadow-sm">
-                                    <i data-lucide="check-square" class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5"></i>일일 출결·숙제
-                                </button>
-                                <button id="tabStats" onclick="switchTab('stats')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900">
-                                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5"></i>누적 통계
-                                </button>
-                            </div>
-
+<!-- ... existing code ... -->
                             <!-- 날짜 네비게이터 -->
                             <div id="dateNavigator" class="flex items-center bg-slate-50 border border-slate-300 rounded-lg p-0.5">
                                 <button onclick="changeDate(-1)" class="p-1.5 hover:bg-white rounded-md text-slate-600 transition" title="이전 날짜">
                                     <i data-lucide="chevron-left" class="w-4 h-4"></i>
                                 </button>
-                                <div class="flex items-center px-1.5">
-                                    <input type="date" id="currentDateInput" onchange="handleDateChange(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-[#21375B] focus:outline-none cursor-pointer">
-                                    <span id="dayOfWeekBadge" class="ml-1 text-xs font-bold text-[#21375B]"></span>
+                                <div onclick="openNativeDatePicker()" class="flex items-center gap-1 px-2 py-1 rounded-md hover:bg-white cursor-pointer transition" title="달력에서 날짜 선택">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#21375B]"></i>
+                                    <input type="date" id="currentDateInput" onchange="handleDateChange(this.value)" onclick="event.stopPropagation(); openNativeDatePicker();" class="bg-transparent text-xs sm:text-sm font-bold text-[#21375B] focus:outline-none cursor-pointer">
+                                    <span id="dayOfWeekBadge" class="text-xs font-bold text-[#21375B]"></span>
                                 </div>
                                 <button onclick="changeDate(1)" class="p-1.5 hover:bg-white rounded-md text-slate-600 transition" title="다음 날짜">
                                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
-
-                        <!-- 우측 빠른 액션 버튼 -->
-                        <div id="dailyActions" class="flex flex-wrap items-center gap-1.5">
-                            <button onclick="openBulkSmsModal()" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg transition">
-                                <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-                                <span>문자하기</span>
-                            </button>
-                            <button onclick="openAddStudentModal()" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-[#21375B] hover:bg-[#192A46] text-white rounded-lg transition shadow-sm">
-                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-                                <span>학생 추가</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 뷰 1: 일일 출결 및 숙제 체크 테이블 -->
-                    <div id="dailyView" class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                        <div class="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 text-xs text-slate-600">
-                                <span id="classScheduleBadge" class="font-bold text-white bg-[#21375B] px-2 py-0.5 rounded"></span>
-                                <span class="text-slate-500 hidden sm:inline">출결·숙제는 즉시 자동 저장됩니다.</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <button onclick="bulkSetAttendance('출석')" class="px-2.5 py-1 text-xs font-bold bg-[#21375B] hover:bg-[#192A46] text-white rounded-md transition">
-                                    <i data-lucide="check-check" class="w-3.5 h-3.5 inline mr-0.5"></i>일괄 출석
-                                </button>
-                                <button onclick="bulkSetHomework('O')" class="px-2.5 py-1 text-xs font-bold bg-slate-700 hover:bg-slate-800 text-white rounded-md transition">
-                                    <i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-0.5"></i>일괄 숙제(O)
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700">
-                                        <th class="py-2.5 px-2.5 w-10 text-center">No</th>
-                                        <th class="py-2.5 px-3 min-w-[130px]">학생이름</th>
-                                        <th class="py-2.5 px-3 text-center min-w-[220px]">출결 상태</th>
-                                        <th class="py-2.5 px-3 text-center min-w-[205px]">숙제점검 / 사유</th>
+<!-- ... existing code ... -->
                                         <th class="py-2.5 px-3 min-w-[175px]">학습 메모</th>
-                                        <th class="py-2.5 px-3 text-center min-w-[145px]">학부모 연락 · 관리</th>
+                                        <th class="py-2.5 px-3 text-center min-w-[145px]">연락처 · 관리</th>
                                     </tr>
                                 </thead>
-                                <tbody id="studentTableBody" class="divide-y divide-slate-200 text-sm">
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div id="emptyStudentState" class="hidden py-12 text-center">
-                            <i data-lucide="users" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
-                            <p class="text-slate-600 font-semibold text-sm">등록된 학생이 없습니다.</p>
-                            <p class="text-slate-400 text-xs mt-1">우측 상단 [학생 추가] 버튼을 눌러 원생을 등록해 주세요.</p>
-                        </div>
-                    </div>
-
-                    <!-- 뷰 2: 누적 출결 및 숙제 통계 테이블 -->
-                    <div id="statsView" class="hidden bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm font-bold text-[#21375B]">누적 출결 및 숙제 통계</h3>
-                                <p class="text-xs text-slate-500">기록된 전체 수업일 기준 학생별 누적 현황입니다.</p>
-                            </div>
-                            <span id="totalRecordedDaysBadge" class="text-xs font-bold bg-[#21375B] text-white px-2.5 py-1 rounded-md">총 기록일: 0일</span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700">
-                                        <th class="py-2.5 px-3 w-12 text-center">No</th>
-                                        <th class="py-2.5 px-3">학생이름</th>
-                                        <th class="py-2.5 px-2 text-center text-[#21375B]">출석</th>
-                                        <th class="py-2.5 px-2 text-center text-amber-700">지각</th>
-                                        <th class="py-2.5 px-2 text-center text-rose-700">결석</th>
-                                        <th class="py-2.5 px-2 text-center text-slate-700">보강</th>
-                                        <th class="py-2.5 px-3 text-center">출석률</th>
-                                        <th class="py-2.5 px-2 text-center text-[#21375B]">숙제 O</th>
-                                        <th class="py-2.5 px-2 text-center text-amber-700">숙제 △</th>
-                                        <th class="py-2.5 px-2 text-center text-rose-700">숙제 X</th>
-                                        <th class="py-2.5 px-3 text-center">숙제 이행률</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="statsTableBody" class="divide-y divide-slate-200 text-sm">
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </main>
-
-    <!-- [모달 1] 반 관리 (새 반 추가 및 삭제) -->
-    <div id="classModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-bold text-slate-900">반 관리 및 새 반 추가</h3>
-                <button onclick="closeModal('classModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">새 반 이름</label>
-                    <input type="text" id="newClassName" placeholder="예: [화목토] 심화반" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">기본 수업 요일 선택</label>
-                    <div class="flex gap-1.5 flex-wrap" id="newClassDaysContainer">
-                        <label class="cursor-pointer"><input type="checkbox" value="월" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">월</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="화" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">화</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="수" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">수</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="목" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">목</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="금" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">금</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="토" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">토</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="일" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">일</span></label>
-                    </div>
-                </div>
-                <button onclick="addNewClass()" class="w-full py-2 bg-[#21375B] hover:bg-[#192A46] text-white rounded-lg text-sm font-semibold transition">새 반 생성하기</button>
-            </div>
-
-            <div class="border-t border-slate-100 pt-3">
-                <p class="text-xs font-bold text-slate-600 mb-2">등록된 반 목록 (수정 또는 삭제)</p>
-                <div id="existingClassList" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- [모달 1-2] 반 정보 수정 -->
-    <div id="editClassModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-bold text-slate-900">반 정보 수정</h3>
-                <button onclick="closeModal('editClassModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <input type="hidden" id="editClassId">
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">반 이름</label>
-                    <input type="text" id="editClassNameInput" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">기본 수업 요일</label>
-                    <div class="flex gap-1.5 flex-wrap" id="editClassDaysContainer">
-                        <label class="cursor-pointer"><input type="checkbox" value="월" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">월</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="화" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">화</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="수" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">수</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="목" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">목</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="금" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">금</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="토" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">토</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="일" class="peer sr-only"><span class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white peer-checked:border-[#21375B] inline-block">일</span></label>
-                    </div>
-                </div>
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeModal('editClassModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
-                <button onclick="saveEditClass()" class="px-4 py-2 text-xs font-semibold bg-[#21375B] hover:bg-[#192A46] text-white rounded-lg">수정 저장</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- [모달 2] 학생 추가 / 수정 -->
-    <div id="studentModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 id="studentModalTitle" class="text-base font-bold text-slate-900">학생 등록</h3>
-                <button onclick="closeModal('studentModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-
-            <input type="hidden" id="editStudentId">
-            <div class="space-y-3">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">학생 이름 *</label>
-                        <input type="text" id="studentNameInput" placeholder="홍길동" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
-                    </div>
-                    <div>
+<!-- ... existing code ... -->
                         <label class="block text-xs font-bold text-slate-700 mb-1">학년</label>
                         <input type="text" id="studentGradeInput" placeholder="예: 중2, 고1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">학부모 연락처</label>
-                    <input type="text" id="parentPhoneInput" placeholder="010-1234-5678" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">학생 연락처</label>
+                        <input type="text" id="studentPhoneInput" placeholder="010-0000-0000" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">학부모 연락처</label>
+                        <input type="text" id="parentPhoneInput" placeholder="010-1234-5678" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">수강 요일 (학생별 개별 설정 가능)</label>
-                    <div class="flex gap-1.5 flex-wrap" id="studentDaysContainer">
-                        <label class="cursor-pointer"><input type="checkbox" value="월" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">월</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="화" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">화</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="수" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">수</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="목" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">목</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="금" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">금</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="토" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">토</span></label>
-                        <label class="cursor-pointer"><input type="checkbox" value="일" class="peer sr-only"><span class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold peer-checked:bg-[#21375B] peer-checked:text-white inline-block">일</span></label>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">학생 기본 특이사항 (보강 필요 등 상시 표시)</label>
-                    <textarea id="studentBaseNoteInput" rows="2" placeholder="예: 화요일 18시 보강 예정, 교재 2권 진행 중" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#21375B]"></textarea>
-                </div>
-            </div>
-
-            <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeModal('studentModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
-                <button onclick="saveStudent()" class="px-4 py-2 text-xs font-semibold bg-[#21375B] hover:bg-[#192A46] text-white rounded-lg">저장하기</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- [모달 3] 학부모 문자 발송 양식 생성 (개별 / 일괄 공용) -->
-    <div id="smsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div class="flex items-center gap-2">
-                    <span class="p-1.5 bg-amber-100 text-amber-800 rounded-lg"><i data-lucide="message-square" class="w-4 h-4"></i></span>
-                    <div>
-                        <h3 id="smsModalTitle" class="text-base font-bold text-slate-900">학부모 알림 문자 발송</h3>
-                        <p id="smsStudentInfo" class="text-xs text-slate-500"></p>
-                    </div>
-                </div>
-                <button onclick="closeModal('smsModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-
-            <div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-xs font-bold text-slate-700">문자 내용 (수정 가능)</label>
-                    <button onclick="regenerateSmsText()" class="text-xs text-[#21375B] hover:underline font-semibold">기본 양식으로 초기화</button>
-                </div>
-                <textarea id="smsContentTextarea" rows="7" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#21375B]"></textarea>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button onclick="copySmsContent()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition">
-                    <i data-lucide="copy" class="w-4 h-4"></i>
-                    <span>문자 내용 복사하기</span>
-                </button>
-                <a id="directSmsLink" href="#" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-[#21375B] hover:bg-[#192A46] text-white rounded-xl text-xs font-bold transition">
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    <span id="directSmsBtnText">문자 앱 바로 열기</span>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- [모달 4] 다중 기기(선생님 공동 작업) 실시간 Firebase 연결 설정 -->
-    <div id="firebaseConfigModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div class="flex items-center gap-2">
-                    <h3 class="text-base font-bold text-slate-900">선생님 다중 기기 실시간 공유</h3>
-                    <span id="fbModalStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">연결됨</span>
-                </div>
-                <button onclick="closeModal('firebaseConfigModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
-                <p class="font-bold text-emerald-900">✅ 이미 선생님 전용 공용 서버(perrrito)가 기본 연결되어 있습니다!</p>
-                <p>현재 사이트 주소(<span class="font-mono font-bold underline">https://esol1122.github.io/perrrito-system/</span>)를 다른 선생님께 카톡으로 보내주시면, 별도 설정 없이 바로 열려 실시간으로 함께 수정하실 수 있습니다.</p>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 pt-1">
-                <button onclick="copyPageUrl()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="link" class="w-4 h-4"></i>
-                    <span>현재 사이트 주소 복사하기</span>
-                </button>
-                <button onclick="closeModal('firebaseConfigModal')" class="px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">닫기</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 알림 토스트 -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
-        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-        <span id="toastMessage">저장되었습니다.</span>
-    </div>
-
-    <!-- Firebase & 애플리케이션 스크립트 -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const DAYS_KR = ['일', '월', '화', '수', '목', '금', '토'];
-        const STORAGE_KEY = 'academy_attendance_homework_v3';
-        const CUSTOM_FB_STORAGE_KEY = 'academy_custom_firebase_config_v1';
-
-        const DEFAULT_EMBEDDED_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyBXvLz9Egh1TZwl-BtE5I4UBcYW0wBJrvw",
-            authDomain: "perrrito.firebaseapp.com",
-            databaseURL: "https://perrrito-default-rtdb.firebaseio.com",
-            projectId: "perrrito",
-            storageBucket: "perrrito.firebasestorage.app",
-            messagingSenderId: "592922566888",
-            appId: "1:592922566888:web:55f644cdc37b425a14e95d",
-            measurementId: "G-W19Q0ZK43Y"
-        };
-
-        function getTodayStr() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
-        function formatShortDate(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const dt = new Date(y, m - 1, d);
-            const dayName = DAYS_KR[dt.getDay()];
-            return `${m}/${d}(${dayName})`;
-        }
-
-        function getDayName(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            return DAYS_KR[new Date(y, m - 1, d).getDay()];
-        }
-
-        function addDays(dateStr, delta) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const dt = new Date(y, m - 1, d + delta);
-            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-        }
-
-        function getSundayOfWeek(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const dt = new Date(y, m - 1, d);
-            const diff = dt.getDay();
-            dt.setDate(dt.getDate() - diff);
-            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-        }
-
-        let appState = {
-            selectedClassId: 'class_default_1',
-            selectedDate: getTodayStr(),
-            currentTab: 'daily',
-            weeklyNotes: {},
-            dailyClassNotices: {},
+<!-- ... existing code ... -->
             classes: [
                 {
                     id: 'class_default_1',
                     name: '[월수금] 공통수학 1',
                     days: ['월', '수', '금'],
                     students: [
-                        { id: 'st_1', name: '손지윤', grade: '고1', parentPhone: '010-1234-5678', days: ['월', '수', '금'], baseNote: '' },
-                        { id: 'st_2', name: '정슬현', grade: '고1', parentPhone: '010-2345-6789', days: ['월', '수', '금'], baseNote: '목요일 17시 보강 예정' },
-                        { id: 'st_3', name: '최민정', grade: '고1', parentPhone: '010-3456-7890', days: ['월', '수', '금'], baseNote: '' }
+                        { id: 'st_1', name: '손지윤', grade: '고1', studentPhone: '010-9876-5432', parentPhone: '010-1234-5678', days: ['월', '수', '금'], baseNote: '' },
+                        { id: 'st_2', name: '정슬현', grade: '고1', studentPhone: '010-8765-4321', parentPhone: '010-2345-6789', days: ['월', '수', '금'], baseNote: '목요일 17시 보강 예정' },
+                        { id: 'st_3', name: '최민정', grade: '고1', studentPhone: '', parentPhone: '010-3456-7890', days: ['월', '수', '금'], baseNote: '' }
                     ],
                     records: {}
                 }
             ]
         };
-
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let isCloudReady = false;
-        let isApplyingRemoteUpdate = false;
-        let saveTimeout = null;
-        let activeSmsContext = null;
-
-        function resolveFirebaseConfig() {
-            try {
-                const urlParams = new URLSearchParams(window.location.search);
-                const syncParam = urlParams.get('sync');
-                if (syncParam) {
-                    const decoded = JSON.parse(decodeURIComponent(escape(atob(syncParam))));
-                    if (decoded && decoded.apiKey && decoded.projectId) {
-                        localStorage.setItem(CUSTOM_FB_STORAGE_KEY, JSON.stringify(decoded));
-                        return { config: decoded, isCustom: true };
-                    }
-                }
-            } catch (e) {}
-
-            try {
-                const saved = localStorage.getItem(CUSTOM_FB_STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (parsed && parsed.apiKey && parsed.projectId) {
-                        return { config: parsed, isCustom: true };
-                    }
-                }
-            } catch (e) {}
-
-            if (DEFAULT_EMBEDDED_FIREBASE_CONFIG && DEFAULT_EMBEDDED_FIREBASE_CONFIG.apiKey) {
-                return { config: DEFAULT_EMBEDDED_FIREBASE_CONFIG, isCustom: true };
-            }
-
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                return { config: JSON.parse(__firebase_config), isCustom: false };
-            }
-            return null;
-        }
-
-        async function initApp() {
-            const localSaved = localStorage.getItem(STORAGE_KEY);
-            if (localSaved) {
-                try {
-                    const parsed = JSON.parse(localSaved);
-                    if (parsed && parsed.classes && parsed.classes.length > 0) {
-                        appState = { ...appState, ...parsed };
-                        if (!appState.dailyClassNotices) appState.dailyClassNotices = {};
-                    }
-                } catch (e) {}
-            }
-            appState.selectedDate = getTodayStr();
-            renderAll();
-
-            try {
-                const resolved = resolveFirebaseConfig();
-                if (resolved && resolved.config) {
-                    const app = initializeApp(resolved.config);
-                    db = getFirestore(app);
-                    currentUser = { uid: 'shared-teacher' };
-
-                    const docRef = doc(db, 'academy_shared_workspace', 'main_board');
-                    onSnapshot(docRef, (snap) => {
-                        isCloudReady = true;
-                        updateSyncUI(true, '클라우드 실시간 동기화 연결됨');
-
-                        if (snap.exists()) {
-                            const remoteData = snap.data();
-                            if (remoteData && remoteData.payload) {
-                                isApplyingRemoteUpdate = true;
-                                const parsed = JSON.parse(remoteData.payload);
-                                const keepDate = appState.selectedDate;
-                                const keepClass = appState.selectedClassId;
-                                const keepTab = appState.currentTab;
-                                appState = { ...appState, ...parsed };
-                                if (!appState.dailyClassNotices) appState.dailyClassNotices = {};
-                                appState.selectedDate = keepDate;
-                                appState.currentTab = keepTab;
-                                if (appState.classes.some(c => c.id === keepClass)) {
-                                    appState.selectedClassId = keepClass;
-                                }
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                                renderAll();
-                                setTimeout(() => { isApplyingRemoteUpdate = false; }, 100);
-                            }
-                        } else {
-                            persistState(true);
-                        }
-                    }, (err) => {
-                        console.error('Firestore snapshot error:', err);
-                        updateSyncUI(false, 'Firebase 규칙 확인 필요 (로컬 저장 중)');
-                    });
-                } else {
-                    updateSyncUI(false, '로컬 저장 모드');
-                }
-            } catch (err) {
-                console.error('Firebase init error:', err);
-                updateSyncUI(false, '로컬 저장 모드');
-            }
-        }
-
-        function updateSyncUI(connected, label) {
-            const dot = document.getElementById('syncStatusDot');
-            const text = document.getElementById('syncStatusText');
-            if (connected) {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
-            } else {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
-            }
-            text.textContent = label;
-        }
-
-        function persistState(immediate = false) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            if (isApplyingRemoteUpdate) return;
-            if (!db || !currentUser) return;
-
-            clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(async () => {
-                try {
-                    const docRef = doc(db, 'academy_shared_workspace', 'main_board');
-                    const dataToSave = {
-                        weeklyNotes: appState.weeklyNotes,
-                        dailyClassNotices: appState.dailyClassNotices,
-                        classes: appState.classes
-                    };
-                    await setDoc(docRef, {
-                        payload: JSON.stringify(dataToSave),
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                    updateSyncUI(true, '클라우드 실시간 동기화 연결됨');
-                } catch (e) {
-                    console.error('Cloud save error:', e);
-                    updateSyncUI(false, '저장 오류 (Firebase 규칙을 확인해 주세요)');
-                }
-            }, immediate ? 10 : 350);
-        }
-
-        function getCurrentClass() {
-            return appState.classes.find(c => c.id === appState.selectedClassId) || appState.classes[0];
-        }
-
-        function getStudentRecord(cls, dateStr, studentId) {
-            if (!cls.records[dateStr]) cls.records[dateStr] = {};
-            if (!cls.records[dateStr][studentId]) {
-                cls.records[dateStr][studentId] = { attendance: '', homework: '', hwReason: '', memo: '' };
-            }
-            return cls.records[dateStr][studentId];
-        }
-
-        function renderAll() {
-            renderClassSelector();
-            renderWeeklySection();
-            renderDailyNoticeSection();
-            renderDateControls();
-            renderSummaryBar();
-            if (appState.currentTab === 'daily') {
-                document.getElementById('dailyView').classList.remove('hidden');
-                document.getElementById('statsView').classList.add('hidden');
-                renderDailyTable();
-            } else {
-                document.getElementById('dailyView').classList.add('hidden');
-                document.getElementById('statsView').classList.remove('hidden');
-                renderStatsTable();
-            }
-            lucide.createIcons();
-        }
-
-        function renderClassSelector() {
-            const sel = document.getElementById('classSelector');
-            sel.innerHTML = appState.classes.map(c =>
-                `<option value="${c.id}" ${c.id === appState.selectedClassId ? 'selected' : ''}>${c.name}</option>`
-            ).join('');
-            const cls = getCurrentClass();
-            document.getElementById('classScheduleBadge').textContent = `기본 수업일: ${cls.days.join('·') || '미지정'}`;
-        }
-
-        function renderWeeklySection() {
-            const sunday = getSundayOfWeek(appState.selectedDate);
-            const saturday = addDays(sunday, 6);
-            const [, sm, sd] = sunday.split('-').map(Number);
-            const [, em, ed] = saturday.split('-').map(Number);
-            document.getElementById('weekRangeLabel').textContent = `${sm}/${sd}~${em}/${ed}`;
-
-            const todayStr = getTodayStr();
-            const container = document.getElementById('weeklyCalendarList');
-            let html = '';
-
-            for (let i = 0; i < 7; i++) {
-                const dateStr = addDays(sunday, i);
-                const [, m, d] = dateStr.split('-').map(Number);
-                const dayIdx = i;
-                const dayKr = DAYS_KR[dayIdx];
-                const isSelected = dateStr === appState.selectedDate;
-                const isToday = dateStr === todayStr;
-                const noteVal = appState.weeklyNotes[dateStr] || '';
-
-                const dayColor = dayIdx === 0 ? 'text-rose-600' : (dayIdx === 6 ? 'text-blue-600' : 'text-[#21375B]');
-                const cardStyle = isSelected
-                    ? 'border-2 border-[#21375B] bg-amber-50/40 shadow-xs'
-                    : 'border border-slate-200 bg-slate-50/70 hover:bg-slate-50';
-
-                html += `
-                    <div onclick="selectDateFromWeek('${dateStr}')" class="rounded-lg p-2 cursor-pointer transition ${cardStyle}">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-xs font-extrabold ${dayColor}">${m}/${d}(${dayKr})</span>
-                            <div class="flex items-center gap-1">
-                                ${isToday ? '<span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-orange-500 text-white">오늘</span>' : ''}
-                            </div>
-                        </div>
-                        <input type="text"
-                            value="${escapeHtml(noteVal)}"
-                            onclick="event.stopPropagation()"
-                            oninput="handleWeeklyNoteChange('${dateStr}', this.value)"
-                            placeholder="주간 일정·메모..."
-                            class="w-full text-xs bg-white border border-slate-200 rounded px-2 py-1 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#21375B]"
-                        >
-                    </div>
-                `;
-            }
-            container.innerHTML = html;
-        }
-
-        function renderDailyNoticeSection() {
-            const cls = getCurrentClass();
-            const dateStr = appState.selectedDate;
-            const noticeKey = `${cls.id}_${dateStr}`;
-            document.getElementById('dailyNoticeDateTitle').textContent = `${formatShortDate(dateStr)} 당일 특이사항`;
-            const textarea = document.getElementById('dailyClassNoticeInput');
-            if (document.activeElement !== textarea) {
-                textarea.value = appState.dailyClassNotices[noticeKey] || '';
-            }
-        }
-
-        function renderDateControls() {
-            document.getElementById('currentDateInput').value = appState.selectedDate;
-            document.getElementById('dayOfWeekBadge').textContent = `(${getDayName(appState.selectedDate)})`;
-        }
-
+<!-- ... existing code ... -->
         function renderSummaryBar() {
             const cls = getCurrentClass();
             const dateStr = appState.selectedDate;
             const total = cls.students.length;
             let attendedCount = 0;
             const unattendedNames = [];
-            const hwIssueNames = [];
+            const hwUncheckedNames = [];
+            const hwSupplementNames = [];
 
             cls.students.forEach(st => {
                 const rec = getStudentRecord(cls, dateStr, st.id);
@@ -763,361 +89,75 @@
                     unattendedNames.push(st.name);
                 }
 
-                if (rec.homework === '△' || rec.homework === 'X') {
-                    hwIssueNames.push(`${st.name}(${rec.homework})`);
+                if (!rec.homework) {
+                    hwUncheckedNames.push(st.name);
+                } else if (rec.homework === '△' || rec.homework === 'X') {
+                    hwSupplementNames.push(`${st.name}(${rec.homework})`);
                 }
             });
 
             document.getElementById('summaryAttended').textContent = `등원 ${attendedCount} / ${total}명`;
             document.getElementById('summaryUnattended').textContent = unattendedNames.length > 0 ? unattendedNames.join(', ') : '없음';
-            document.getElementById('summaryHomeworkIssue').textContent = hwIssueNames.length > 0 ? hwIssueNames.join(', ') : '없음';
-        }
 
-        function renderDailyTable() {
-            const cls = getCurrentClass();
-            const dateStr = appState.selectedDate;
-            const tbody = document.getElementById('studentTableBody');
-            const emptyState = document.getElementById('emptyStudentState');
-
-            if (cls.students.length === 0) {
-                tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
+            const hwLabelEl = document.getElementById('summaryHomeworkLabel');
+            const hwIssueEl = document.getElementById('summaryHomeworkIssue');
+            if (hwUncheckedNames.length > 0 && hwSupplementNames.length === 0) {
+                hwLabelEl.textContent = '숙제 미확인';
+                hwIssueEl.textContent = hwUncheckedNames.join(', ');
+            } else if (hwUncheckedNames.length > 0 && hwSupplementNames.length > 0) {
+                hwLabelEl.textContent = '숙제 미확인·보충';
+                hwIssueEl.textContent = `미확인: ${hwUncheckedNames.join(', ')} / 보충: ${hwSupplementNames.join(', ')}`;
+            } else if (hwSupplementNames.length > 0) {
+                hwLabelEl.textContent = '숙제 보충';
+                hwIssueEl.textContent = hwSupplementNames.join(', ');
+            } else {
+                hwLabelEl.textContent = '숙제 미확인';
+                hwIssueEl.textContent = '없음';
             }
-            emptyState.classList.add('hidden');
-
-            const attOptions = [
-                { label: '출석', activeClass: 'bg-[#21375B] text-white border-[#21375B]' },
-                { label: '지각', activeClass: 'bg-amber-500 text-white border-amber-500' },
-                { label: '결석', activeClass: 'bg-rose-600 text-white border-rose-600' },
-                { label: '보강', activeClass: 'bg-slate-600 text-white border-slate-600' }
-            ];
-
-            const hwOptions = [
-                { label: 'O', activeClass: 'bg-[#21375B] text-white border-[#21375B]' },
-                { label: '△', activeClass: 'bg-amber-500 text-white border-amber-500' },
-                { label: 'X', activeClass: 'bg-rose-600 text-white border-rose-600' },
-                { label: '-', activeClass: 'bg-slate-500 text-white border-slate-500' }
-            ];
-
-            tbody.innerHTML = cls.students.map((st, idx) => {
-                const rec = getStudentRecord(cls, dateStr, st.id);
-                const daysLabel = (st.days && st.days.length > 0) ? st.days.join('·') : cls.days.join('·');
-
-                return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-2.5 px-2.5 text-center text-xs font-bold text-slate-400">${idx + 1}</td>
-                        <td class="py-2.5 px-3">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(st.name)}</span>
-                                ${st.grade ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(st.grade)}</span>` : ''}
-                            </div>
+        }
+<!-- ... existing code ... -->
                             <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(daysLabel)}</div>
+                            ${(st.studentPhone || st.parentPhone) ? `
+                                <div class="text-[11px] text-slate-500 mt-1 space-y-0.5">
+                                    ${st.studentPhone ? `<div><span class="font-semibold text-slate-600">학생:</span> ${escapeHtml(st.studentPhone)}</div>` : ''}
+                                    ${st.parentPhone ? `<div><span class="font-semibold text-slate-600">학부모:</span> ${escapeHtml(st.parentPhone)}</div>` : ''}
+                                </div>
+                            ` : ''}
                             ${st.baseNote ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mt-1 inline-block font-medium">${escapeHtml(st.baseNote)}</div>` : ''}
                         </td>
                         <td class="py-2.5 px-3">
-                            <div class="flex items-center justify-center gap-1">
-                                ${attOptions.map(opt => {
-                                    const isActive = rec.attendance === opt.label;
-                                    return `<button onclick="toggleAttendance('${st.id}', '${opt.label}')" class="status-btn px-2 py-1 rounded-md border text-xs font-bold ${isActive ? opt.activeClass : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${opt.label}</button>`;
-                                }).join('')}
-                            </div>
-                        </td>
-                        <td class="py-2.5 px-3 space-y-1">
-                            <div class="flex items-center justify-center gap-1">
-                                ${hwOptions.map(opt => {
-                                    const isActive = rec.homework === opt.label;
-                                    return `<button onclick="toggleHomework('${st.id}', '${opt.label}')" class="status-btn px-2.5 py-1 rounded-md border text-xs font-bold ${isActive ? opt.activeClass : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${opt.label}</button>`;
-                                }).join('')}
-                            </div>
-                            <input type="text" value="${escapeHtml(rec.hwReason || '')}" oninput="updateRecordField('${st.id}', 'hwReason', this.value)" placeholder="결석·미완료 사유" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#21375B]">
-                        </td>
-                        <td class="py-2.5 px-3">
-                            <input type="text" value="${escapeHtml(rec.memo || '')}" oninput="updateRecordField('${st.id}', 'memo', this.value)" placeholder="오늘 학습 내용·진도 메모" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#21375B]">
-                        </td>
-                        <td class="py-2.5 px-3 text-center">
-                            <div class="flex items-center justify-center gap-1">
-                                <button onclick="openIndividualSmsModal('${st.id}')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-md text-xs font-bold transition" title="학부모 알림 문자 생성">
-                                    <i data-lucide="message-square" class="w-3.5 h-3.5 inline -mt-0.5"></i> 문자
-                                </button>
-                                <button onclick="openEditStudentModal('${st.id}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-bold transition" title="학생 정보 및 특이사항 수정">
-                                    특이사항
-                                </button>
-                            </div>
-                            <div class="flex items-center justify-center gap-2 mt-1">
-                                <button onclick="openEditStudentModal('${st.id}')" class="text-[11px] text-slate-400 hover:text-slate-700" title="학생 수정"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                <button onclick="deleteStudent('${st.id}')" class="text-[11px] text-slate-400 hover:text-rose-600" title="학생 삭제"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function renderStatsTable() {
-            const cls = getCurrentClass();
-            const tbody = document.getElementById('statsTableBody');
-            const recordedDates = Object.keys(cls.records || {});
-            document.getElementById('totalRecordedDaysBadge').textContent = `총 기록일: ${recordedDates.length}일`;
-
-            if (cls.students.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400 text-sm">등록된 학생이 없습니다.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = cls.students.map((st, idx) => {
-                let att = 0, late = 0, abs = 0, makeup = 0;
-                let hwO = 0, hwTri = 0, hwX = 0;
-
-                recordedDates.forEach(d => {
-                    const rec = cls.records[d]?.[st.id];
-                    if (!rec) return;
-                    if (rec.attendance === '출석') att++;
-                    else if (rec.attendance === '지각') late++;
-                    else if (rec.attendance === '결석') abs++;
-                    else if (rec.attendance === '보강') makeup++;
-
-                    if (rec.homework === 'O') hwO++;
-                    else if (rec.homework === '△') hwTri++;
-                    else if (rec.homework === 'X') hwX++;
-                });
-
-                const attTotal = att + late + abs + makeup;
-                const attRate = attTotal > 0 ? Math.round(((att + late + makeup) / attTotal) * 100) : 0;
-
-                const hwTotal = hwO + hwTri + hwX;
-                const hwRate = hwTotal > 0 ? Math.round(((hwO + hwTri * 0.5) / hwTotal) * 100) : 0;
-
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-3 text-center text-xs font-bold text-slate-400">${idx + 1}</td>
-                        <td class="py-2.5 px-3 font-extrabold text-slate-900">${escapeHtml(st.name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(st.grade || '')}</span></td>
-                        <td class="py-2.5 px-2 text-center font-bold text-[#21375B]">${att}</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-amber-700">${late}</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-rose-700">${abs}</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-slate-700">${makeup}</td>
-                        <td class="py-2.5 px-3 text-center font-extrabold text-[#21375B]">${attRate}%</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-[#21375B]">${hwO}</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-amber-700">${hwTri}</td>
-                        <td class="py-2.5 px-2 text-center font-bold text-rose-700">${hwX}</td>
-                        <td class="py-2.5 px-3 text-center font-extrabold text-[#21375B]">${hwRate}%</td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        window.handleClassChange = (classId) => {
-            appState.selectedClassId = classId;
-            renderAll();
-        };
-
-        window.switchTab = (tab) => {
-            appState.currentTab = tab;
-            const tabDaily = document.getElementById('tabDaily');
-            const tabStats = document.getElementById('tabStats');
-            if (tab === 'daily') {
-                tabDaily.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#21375B] text-white shadow-sm';
-                tabStats.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900';
-            } else {
-                tabStats.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#21375B] text-white shadow-sm';
-                tabDaily.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900';
-            }
-            renderAll();
-        };
-
+<!-- ... existing code ... -->
         window.handleDateChange = (newDate) => {
             if (!newDate) return;
             appState.selectedDate = newDate;
             renderAll();
         };
 
+        window.openNativeDatePicker = () => {
+            const input = document.getElementById('currentDateInput');
+            if (!input) return;
+            try {
+                if (typeof input.showPicker === 'function') {
+                    input.showPicker();
+                } else {
+                    input.focus();
+                    input.click();
+                }
+            } catch (e) {
+                input.focus();
+                input.click();
+            }
+        };
+
         window.changeDate = (delta) => {
-            appState.selectedDate = addDays(appState.selectedDate, delta);
-            renderAll();
-        };
-
-        window.changeWeek = (delta) => {
-            appState.selectedDate = addDays(appState.selectedDate, delta);
-            renderAll();
-        };
-
-        window.goToday = () => {
-            appState.selectedDate = getTodayStr();
-            renderAll();
-        };
-
-        window.selectDateFromWeek = (dateStr) => {
-            appState.selectedDate = dateStr;
-            renderAll();
-        };
-
-        window.handleWeeklyNoteChange = (dateStr, val) => {
-            appState.weeklyNotes[dateStr] = val;
-            persistState();
-        };
-
-        window.handleDailyNoticeChange = (val) => {
-            const cls = getCurrentClass();
-            const noticeKey = `${cls.id}_${appState.selectedDate}`;
-            appState.dailyClassNotices[noticeKey] = val;
-            persistState();
-        };
-
-        window.toggleAttendance = (studentId, status) => {
-            const cls = getCurrentClass();
-            const rec = getStudentRecord(cls, appState.selectedDate, studentId);
-            rec.attendance = (rec.attendance === status) ? '' : status;
-            persistState();
-            renderSummaryBar();
-            renderDailyTable();
-            lucide.createIcons();
-        };
-
-        window.toggleHomework = (studentId, status) => {
-            const cls = getCurrentClass();
-            const rec = getStudentRecord(cls, appState.selectedDate, studentId);
-            rec.homework = (rec.homework === status) ? '' : status;
-            persistState();
-            renderSummaryBar();
-            renderDailyTable();
-            lucide.createIcons();
-        };
-
-        window.updateRecordField = (studentId, field, value) => {
-            const cls = getCurrentClass();
-            const rec = getStudentRecord(cls, appState.selectedDate, studentId);
-            rec[field] = value;
-            persistState();
-        };
-
-        window.bulkSetAttendance = (status) => {
-            const cls = getCurrentClass();
-            cls.students.forEach(st => {
-                const rec = getStudentRecord(cls, appState.selectedDate, st.id);
-                rec.attendance = status;
-            });
-            persistState();
-            renderSummaryBar();
-            renderDailyTable();
-            lucide.createIcons();
-            showToast(`전체 학생 '${status}' 처리되었습니다.`);
-        };
-
-        window.bulkSetHomework = (status) => {
-            const cls = getCurrentClass();
-            cls.students.forEach(st => {
-                const rec = getStudentRecord(cls, appState.selectedDate, st.id);
-                rec.homework = status;
-            });
-            persistState();
-            renderSummaryBar();
-            renderDailyTable();
-            lucide.createIcons();
-            showToast(`전체 학생 숙제 '${status}' 처리되었습니다.`);
-        };
-
-        window.openClassModal = () => {
-            renderExistingClassList();
-            document.getElementById('classModal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        function renderExistingClassList() {
-            const list = document.getElementById('existingClassList');
-            list.innerHTML = appState.classes.map(c => `
-                <div class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <div>
-                        <span class="text-xs font-bold text-slate-800">${escapeHtml(c.name)}</span>
-                        <span class="text-[11px] text-slate-500 ml-1.5">(${c.days.join('·') || '미지정'})</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="openEditClassModal('${c.id}')" class="text-xs text-[#21375B] hover:underline font-bold">수정</button>
-                        ${appState.classes.length > 1
-                            ? `<button onclick="deleteClass('${c.id}')" class="text-xs text-rose-600 hover:underline font-semibold">삭제</button>`
-                            : '<span class="text-[11px] text-slate-400">기본반</span>'}
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        window.openEditClassModal = (targetClassId) => {
-            const cls = targetClassId
-                ? appState.classes.find(c => c.id === targetClassId)
-                : getCurrentClass();
-            if (!cls) return;
-
-            closeModal('classModal');
-            document.getElementById('editClassId').value = cls.id;
-            document.getElementById('editClassNameInput').value = cls.name;
-            document.querySelectorAll('#editClassDaysContainer input[type="checkbox"]').forEach(cb => {
-                cb.checked = (cls.days || []).includes(cb.value);
-            });
-            document.getElementById('editClassModal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.saveEditClass = () => {
-            const classId = document.getElementById('editClassId').value;
-            const newName = document.getElementById('editClassNameInput').value.trim();
-            if (!newName) {
-                alert('반 이름을 입력해 주세요.');
-                return;
-            }
-            const checkedDays = Array.from(document.querySelectorAll('#editClassDaysContainer input:checked')).map(el => el.value);
-            const cls = appState.classes.find(c => c.id === classId);
-            if (cls) {
-                cls.name = newName;
-                cls.days = checkedDays;
-            }
-            persistState(true);
-            closeModal('editClassModal');
-            renderAll();
-            showToast('반 정보가 수정되었습니다.');
-        };
-
-        window.addNewClass = () => {
-            const nameInput = document.getElementById('newClassName');
-            const name = nameInput.value.trim();
-            if (!name) {
-                alert('반 이름을 입력해 주세요.');
-                return;
-            }
-            const checkedDays = Array.from(document.querySelectorAll('#newClassDaysContainer input:checked')).map(el => el.value);
-            const newId = 'class_' + Date.now();
-            appState.classes.push({
-                id: newId,
-                name,
-                days: checkedDays,
-                students: [],
-                records: {}
-            });
-            appState.selectedClassId = newId;
-            nameInput.value = '';
-            document.querySelectorAll('#newClassDaysContainer input').forEach(cb => cb.checked = false);
-            persistState(true);
-            closeModal('classModal');
-            renderAll();
-            showToast(`'${name}' 반이 생성되었습니다.`);
-        };
-
-        window.deleteClass = (classId) => {
-            if (!confirm('이 반을 삭제하시겠습니까? 소속 학생 및 출결 기록이 함께 삭제됩니다.')) return;
-            appState.classes = appState.classes.filter(c => c.id !== classId);
-            if (appState.selectedClassId === classId) {
-                appState.selectedClassId = appState.classes[0].id;
-            }
-            persistState(true);
-            renderExistingClassList();
-            renderAll();
-            showToast('반이 삭제되었습니다.');
-        };
-
+<!-- ... existing code ... -->
         window.openAddStudentModal = () => {
             const cls = getCurrentClass();
             document.getElementById('studentModalTitle').textContent = '새 학생 등록';
             document.getElementById('editStudentId').value = '';
             document.getElementById('studentNameInput').value = '';
             document.getElementById('studentGradeInput').value = '';
+            document.getElementById('studentPhoneInput').value = '';
             document.getElementById('parentPhoneInput').value = '';
             document.getElementById('studentBaseNoteInput').value = '';
 
@@ -1137,6 +177,7 @@
             document.getElementById('editStudentId').value = st.id;
             document.getElementById('studentNameInput').value = st.name;
             document.getElementById('studentGradeInput').value = st.grade || '';
+            document.getElementById('studentPhoneInput').value = st.studentPhone || '';
             document.getElementById('parentPhoneInput').value = st.parentPhone || '';
             document.getElementById('studentBaseNoteInput').value = st.baseNote || '';
 
@@ -1155,6 +196,7 @@
                 return;
             }
             const grade = document.getElementById('studentGradeInput').value.trim();
+            const studentPhone = document.getElementById('studentPhoneInput').value.trim();
             const parentPhone = document.getElementById('parentPhoneInput').value.trim();
             const baseNote = document.getElementById('studentBaseNoteInput').value.trim();
             const days = Array.from(document.querySelectorAll('#studentDaysContainer input:checked')).map(el => el.value);
@@ -1166,6 +208,7 @@
                 if (st) {
                     st.name = name;
                     st.grade = grade;
+                    st.studentPhone = studentPhone;
                     st.parentPhone = parentPhone;
                     st.days = days;
                     st.baseNote = baseNote;
@@ -1176,6 +219,7 @@
                     id: 'st_' + Date.now(),
                     name,
                     grade,
+                    studentPhone,
                     parentPhone,
                     days,
                     baseNote
@@ -1187,147 +231,19 @@
             closeModal('studentModal');
             renderAll();
         };
-
-        window.deleteStudent = (studentId) => {
-            const cls = getCurrentClass();
-            const st = cls.students.find(s => s.id === studentId);
-            if (!st) return;
-            if (!confirm(`'${st.name}' 학생을 명단에서 삭제하시겠습니까?`)) return;
-            cls.students = cls.students.filter(s => s.id !== studentId);
-            persistState(true);
-            renderAll();
-            showToast('학생이 삭제되었습니다.');
-        };
-
-        function buildSmsTextForStudent(cls, st, dateStr) {
-            const rec = getStudentRecord(cls, dateStr, st.id);
-            const shortDate = formatShortDate(dateStr);
-            const attText = rec.attendance || '미확인';
-            const hwMap = { 'O': '완료(O)', '△': '일부 미완료(△)', 'X': '미제출(X)', '-': '해당없음(-)' };
-            const hwText = hwMap[rec.homework] || '미확인';
-            const reasonText = rec.hwReason ? ` (${rec.hwReason})` : '';
-            const memoText = rec.memo ? `\n- 학습내용: ${rec.memo}` : '';
-
-            return `[학원 수업 안내] ${shortDate}\n안녕하세요, ${st.name} 학생 학부모님.\n오늘(${shortDate}) ${cls.name} 수업 결과 안내드립니다.\n\n- 출결상태: ${attText}\n- 숙제점검: ${hwText}${reasonText}${memoText}\n\n궁금하신 점은 언제든 회신 부탁드립니다. 감사합니다.`;
-        }
-
+<!-- ... existing code ... -->
         window.openIndividualSmsModal = (studentId) => {
             const cls = getCurrentClass();
             const st = cls.students.find(s => s.id === studentId);
             if (!st) return;
 
             activeSmsContext = { mode: 'individual', studentId };
-            document.getElementById('smsModalTitle').textContent = `${st.name} 학부모 문자 발송`;
-            document.getElementById('smsStudentInfo').textContent = `연락처: ${st.parentPhone || '미등록'}`;
+            document.getElementById('smsModalTitle').textContent = `${st.name} 알림 문자 발송`;
+            document.getElementById('smsStudentInfo').textContent = `학부모: ${st.parentPhone || '미등록'} / 학생: ${st.studentPhone || '미등록'}`;
             document.getElementById('smsContentTextarea').value = buildSmsTextForStudent(cls, st, appState.selectedDate);
             document.getElementById('directSmsBtnText').textContent = '문자 앱 바로 열기';
             updateDirectSmsHref();
             document.getElementById('smsModal').classList.remove('hidden');
             lucide.createIcons();
         };
-
-        window.openBulkSmsModal = () => {
-            const cls = getCurrentClass();
-            if (cls.students.length === 0) {
-                alert('등록된 학생이 없습니다.');
-                return;
-            }
-            activeSmsContext = { mode: 'bulk' };
-            const shortDate = formatShortDate(appState.selectedDate);
-            document.getElementById('smsModalTitle').textContent = `${cls.name} 전체 일괄 문자 양식`;
-            document.getElementById('smsStudentInfo').textContent = `대상: ${cls.students.length}명 (${shortDate} 기준)`;
-
-            const bulkSummary = cls.students.map(st => {
-                const rec = getStudentRecord(cls, appState.selectedDate, st.id);
-                return `■ ${st.name} (${st.parentPhone || '연락처 없음'})\n출결: ${rec.attendance || '-'} / 숙제: ${rec.homework || '-'}${rec.hwReason ? ` (${rec.hwReason})` : ''}${rec.memo ? `\n메모: ${rec.memo}` : ''}`;
-            }).join('\n\n');
-
-            document.getElementById('smsContentTextarea').value = `[${shortDate} ${cls.name} 전체 수업 리포트]\n\n${bulkSummary}`;
-            document.getElementById('directSmsBtnText').textContent = '단체 문자 앱 열기';
-            updateDirectSmsHref();
-            document.getElementById('smsModal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.regenerateSmsText = () => {
-            if (!activeSmsContext) return;
-            const cls = getCurrentClass();
-            if (activeSmsContext.mode === 'individual') {
-                const st = cls.students.find(s => s.id === activeSmsContext.studentId);
-                if (st) {
-                    document.getElementById('smsContentTextarea').value = buildSmsTextForStudent(cls, st, appState.selectedDate);
-                }
-            } else {
-                openBulkSmsModal();
-            }
-            updateDirectSmsHref();
-        };
-
-        function updateDirectSmsHref() {
-            const cls = getCurrentClass();
-            const body = encodeURIComponent(document.getElementById('smsContentTextarea').value);
-            const link = document.getElementById('directSmsLink');
-
-            if (activeSmsContext?.mode === 'individual') {
-                const st = cls.students.find(s => s.id === activeSmsContext.studentId);
-                const phone = (st?.parentPhone || '').replace(/[^0-9]/g, '');
-                link.href = `sms:${phone}?body=${body}`;
-            } else {
-                const phones = cls.students.map(s => (s.parentPhone || '').replace(/[^0-9]/g, '')).filter(Boolean).join(',');
-                link.href = `sms:${phones}?body=${body}`;
-            }
-        }
-
-        document.getElementById('smsContentTextarea')?.addEventListener('input', updateDirectSmsHref);
-
-        window.copySmsContent = () => {
-            const text = document.getElementById('smsContentTextarea').value;
-            navigator.clipboard.writeText(text).then(() => {
-                showToast('문자 내용이 클립보드에 복사되었습니다.');
-            });
-        };
-
-        window.openFirebaseConfigModal = () => {
-            document.getElementById('firebaseConfigModal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.copyPageUrl = () => {
-            const cleanUrl = window.location.origin + window.location.pathname;
-            navigator.clipboard.writeText(cleanUrl).then(() => {
-                showToast('사이트 주소가 복사되었습니다! 카톡으로 공유해 주세요.');
-            });
-        };
-
-        window.forceCloudSave = () => {
-            persistState(true);
-            showToast('현재 데이터가 클라우드에 즉시 저장되었습니다!');
-        };
-
-        window.closeModal = (modalId) => {
-            document.getElementById(modalId).classList.add('hidden');
-        };
-
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastMessage').textContent = msg;
-            toast.classList.remove('opacity-0');
-            setTimeout(() => {
-                toast.classList.add('opacity-0');
-            }, 2200);
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        initApp();
-    </script>
-</body>
-</html>
+<!-- ... existing code ... -->
