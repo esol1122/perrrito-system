@@ -29,6 +29,22 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        /* 주간 일정 카드 마우스 호버 시 전체 내용 미리보기 툴팁 */
+        .week-card-wrap {
+            position: relative;
+        }
+        .week-hover-tooltip {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(4px);
+            transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+            pointer-events: none;
+        }
+        .week-card-wrap:hover .week-hover-tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -92,28 +108,63 @@
     <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-            <!-- [왼쪽 단] 주간 일정 (일~토 세로 배치) -->
-            <aside class="lg:col-span-4 xl:col-span-3 bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5 lg:sticky lg:top-18">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-100 gap-1">
-                    <button type="button" onclick="openMonthlyCalendarModal()" class="flex items-center gap-1.5 min-w-0 hover:bg-slate-100 px-1.5 py-1 -ml-1.5 rounded-lg transition cursor-pointer group" title="월간 일정 달력 열기">
-                        <i data-lucide="calendar-days" class="w-4 h-4 text-[#21375B] shrink-0 group-hover:scale-110 transition-transform"></i>
-                        <h2 class="text-sm font-extrabold text-[#21375B] truncate underline decoration-slate-300 underline-offset-4">주간 일정</h2>
-                        <span id="weekRangeLabel" class="text-[11px] font-semibold text-slate-400 shrink-0"></span>
-                    </button>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="changeWeek(-7)" class="p-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-700" title="이전 주">
-                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            <!-- [왼쪽 단] 주간 일정 (일~토 세로 배치) + 매쓰홀릭·클로드 바로가기 -->
+            <aside class="lg:col-span-4 xl:col-span-3 space-y-3 lg:sticky lg:top-18">
+                <!-- 1. 주간 일정 -->
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100 gap-1">
+                        <button type="button" onclick="openMonthlyCalendarModal()" class="flex items-center gap-1.5 min-w-0 hover:bg-slate-100 px-1.5 py-1 -ml-1.5 rounded-lg transition cursor-pointer group" title="월간 일정 달력 열기">
+                            <i data-lucide="calendar-days" class="w-4 h-4 text-[#21375B] shrink-0 group-hover:scale-110 transition-transform"></i>
+                            <h2 class="text-sm font-extrabold text-[#21375B] truncate underline decoration-slate-300 underline-offset-4">주간 일정</h2>
+                            <span id="weekRangeLabel" class="text-[11px] font-semibold text-slate-400 shrink-0"></span>
                         </button>
-                        <button type="button" onclick="setToday()" class="px-2 py-0.5 bg-[#21375B] hover:bg-[#192a46] text-white rounded text-[11px] font-bold">오늘</button>
-                        <button type="button" onclick="changeWeek(7)" class="p-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-700" title="다음 주">
-                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="changeWeek(-7)" class="p-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-700" title="이전 주">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="setToday()" class="px-2 py-0.5 bg-[#21375B] hover:bg-[#192a46] text-white rounded text-[11px] font-bold">오늘</button>
+                            <button type="button" onclick="changeWeek(7)" class="p-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-700" title="다음 주">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 일요일 ~ 토요일 세로 리스트 -->
+                    <div id="weeklyScheduleContainer" class="space-y-1.5">
+                        <!-- JS 동적 렌더링 -->
                     </div>
                 </div>
 
-                <!-- 일요일 ~ 토요일 세로 리스트 -->
-                <div id="weeklyScheduleContainer" class="space-y-1.5">
-                    <!-- JS 동적 렌더링 -->
+                <!-- 2. 매쓰홀릭 · 클로드 빠른 바로가기 -->
+                <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-[#21375B] flex items-center gap-1.5">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#21375B]"></i>
+                            <span>자주 쓰는 사이트 바로가기</span>
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <a href="https://login.matholic.com/" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center gap-2 p-2 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100/80 transition">
+                            <div class="w-7 h-7 rounded-md bg-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0 group-hover:scale-105 transition-transform">
+                                M
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-blue-950 truncate">매쓰홀릭</div>
+                                <div class="text-[10px] font-semibold text-blue-700 truncate">바로가기</div>
+                            </div>
+                        </a>
+                        <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center gap-2 p-2 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100/80 transition">
+                            <div class="w-7 h-7 rounded-md bg-[#d97757] text-white flex items-center justify-center font-black text-xs shrink-0 group-hover:scale-105 transition-transform">
+                                C
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-amber-950 truncate">클로드</div>
+                                <div class="text-[10px] font-semibold text-amber-800 truncate">바로가기</div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </aside>
 
@@ -135,7 +186,12 @@
                             <span class="font-bold text-orange-600">숙제보충: <strong id="summaryHwPendingNames" class="text-slate-700 font-semibold">-</strong></span>
                         </div>
                     </div>
-                    <textarea id="dailyNoteInput" rows="2" oninput="handleDailyNoteChange(this.value)" placeholder="오늘 수업 당일 특이사항을 적어두세요 (예: 단원평가 실시, 결석생 보강 예약 등)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B]"></textarea>
+                    <textarea id="dailyNoteInput" rows="2"
+                        oncompositionstart="handleCompositionStart()"
+                        oncompositionend="handleCompositionEnd(() => handleDailyNoteChange(this.value))"
+                        oninput="handleDailyNoteChange(this.value)"
+                        placeholder="오늘 수업 당일 특이사항을 적어두세요 (예: 단원평가 실시, 결석생 보강 예약 등)"
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B]"></textarea>
                 </section>
 
                 <!-- 오른쪽 하단: 일일 출결·숙제 체크 및 누적 통계 -->
@@ -206,7 +262,7 @@
                                     <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700">
                                         <th class="py-2.5 px-2.5 w-10 text-center">No</th>
                                         <th class="py-2.5 px-3 min-w-[130px]">학생이름</th>
-                                        <th class="py-2.5 px-3 text-center min-w-[215px]">출결 상태</th>
+                                        <th class="py-2.5 px-3 text-center min-w-[215px]">출결 상태 · 사유</th>
                                         <th class="py-2.5 px-3 text-center min-w-[205px]">숙제점검 · 사유</th>
                                         <th class="py-2.5 px-3 min-w-[170px]">학습 메모</th>
                                         <th class="py-2.5 px-3 text-right min-w-[140px]">문자 · 특이사항</th>
@@ -549,7 +605,6 @@
             return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
         }
 
-        // 초기 샘플 데이터 (저장된 데이터가 전혀 없을 때만 최초 1회 사용)
         function createDefaultData() {
             const defaultClassId = 'class_default_1';
             return {
@@ -569,7 +624,6 @@
             };
         }
 
-        // 기본 샘플 데이터인지 판별 (기존 사용자 데이터가 초기 샘플로 덮어씌워지는 사고 방지용)
         function isDefaultSamplePayload(data) {
             if (!data || !Array.isArray(data.classes) || !Array.isArray(data.students)) return true;
             if (data.hasUserModified === true) return false;
@@ -605,6 +659,54 @@
         let currentTab = 'daily';
         let saveTimer = null;
         let isApplyingRemote = false;
+
+        // 한글 조합(IME) 및 입력 중 원격 리렌더링 보호 상태
+        let isComposingInput = false;
+        let pendingRemotePayload = null;
+
+        window.handleCompositionStart = function() {
+            isComposingInput = true;
+        };
+
+        window.handleCompositionEnd = function(callback) {
+            isComposingInput = false;
+            if (typeof callback === 'function') callback();
+            flushPendingRemotePayload();
+        };
+
+        function isUserActivelyTyping() {
+            if (isComposingInput) return true;
+            const active = document.activeElement;
+            if (!active) return false;
+            const tag = active.tagName;
+            return tag === 'INPUT' || tag === 'TEXTAREA';
+        }
+
+        function applyRemotePayloadSafely(parsed) {
+            isApplyingRemote = true;
+            const prevActive = appData.activeClassId;
+            appData = { ...createDefaultData(), ...parsed };
+            if (!isDefaultSamplePayload(appData)) {
+                appData.hasUserModified = true;
+            }
+            if (appData.classes.some(c => c.id === prevActive)) {
+                appData.activeClassId = prevActive;
+            }
+            saveToLocal();
+            renderAll();
+            isApplyingRemote = false;
+        }
+
+        function flushPendingRemotePayload() {
+            if (!pendingRemotePayload || isUserActivelyTyping()) return;
+            const payloadToApply = pendingRemotePayload;
+            pendingRemotePayload = null;
+            applyRemotePayloadSafely(payloadToApply);
+        }
+
+        document.addEventListener('focusout', () => {
+            setTimeout(flushPendingRemotePayload, 80);
+        });
 
         // 월간 달력 모달 전용 상태
         let calViewYear = Number(currentDate.split('-')[0]);
@@ -655,7 +757,7 @@
             const dot = document.getElementById('syncIndicatorDot');
             const label = document.getElementById('syncStatusText');
             label.textContent = text;
-            dot.className = 'w-2 h-2 rounded-full';
+            dot.className = 'w-2 h-2 rounded-full shrink-0';
             if (status === 'connected') {
                 bar.className = 'bg-slate-800 text-white text-xs py-1.5 px-4 transition-colors duration-300';
                 dot.classList.add('bg-emerald-400');
@@ -676,7 +778,6 @@
             setTimeout(() => toast.classList.add('opacity-0'), 2400);
         }
 
-        // 구버전/백업 localStorage 키까지 스캔해 가장 풍부한 기존 데이터 찾기
         function scanBestLocalData() {
             let bestCandidate = null;
             let bestScore = -1;
@@ -786,25 +887,17 @@
                                 const localIsReal = !isDefaultSamplePayload(appData);
                                 const remoteIsDefault = isDefaultSamplePayload(parsed);
 
-                                // 로컬에 실제 데이터가 있는데 원격이 초기 샘플이면 덮어쓰지 않고 로컬 데이터 보호
                                 if (localIsReal && remoteIsDefault) {
                                     pushToFirestore();
                                     setSyncStatus('connected', '클라우드 실시간 동기화 연결됨 (로컬 데이터 보호 적용)');
                                     return;
                                 }
 
-                                isApplyingRemote = true;
-                                const prevActive = appData.activeClassId;
-                                appData = { ...createDefaultData(), ...parsed };
-                                if (!isDefaultSamplePayload(appData)) {
-                                    appData.hasUserModified = true;
+                                if (isUserActivelyTyping() || saveTimer !== null) {
+                                    pendingRemotePayload = parsed;
+                                } else {
+                                    applyRemotePayloadSafely(parsed);
                                 }
-                                if (appData.classes.some(c => c.id === prevActive)) {
-                                    appData.activeClassId = prevActive;
-                                }
-                                saveToLocal();
-                                renderAll();
-                                isApplyingRemote = false;
                             }
                         }
                     } else if (!isDefaultSamplePayload(appData)) {
@@ -849,9 +942,13 @@
 
             if (saveTimer) clearTimeout(saveTimer);
             if (immediate) {
+                saveTimer = null;
                 pushToFirestore();
             } else {
-                saveTimer = setTimeout(() => pushToFirestore(), 450);
+                saveTimer = setTimeout(() => {
+                    saveTimer = null;
+                    pushToFirestore();
+                }, 700);
             }
         }
 
@@ -968,8 +1065,21 @@
                     ? 'border-2 border-[#21375B] bg-amber-50/40 shadow-xs'
                     : 'border border-slate-200 bg-slate-50/60 hover:bg-slate-50';
 
+                const hoverTooltipHtml = noteVal.trim() ? `
+                    <div id="weekTooltip_${dateStr}" class="week-hover-tooltip absolute left-0 right-0 -top-1.5 -translate-y-full z-40 bg-slate-900 text-white text-xs rounded-xl p-2.5 shadow-xl border border-slate-700 leading-relaxed">
+                        <div class="text-[11px] font-extrabold text-amber-300 mb-0.5">${mm}/${dd}(${DAY_NAMES[i]}) 일정</div>
+                        <div class="week-tooltip-body whitespace-pre-wrap break-words">${escapeHtml(noteVal)}</div>
+                    </div>
+                ` : `
+                    <div id="weekTooltip_${dateStr}" class="week-hover-tooltip hidden absolute left-0 right-0 -top-1.5 -translate-y-full z-40 bg-slate-900 text-white text-xs rounded-xl p-2.5 shadow-xl border border-slate-700 leading-relaxed">
+                        <div class="text-[11px] font-extrabold text-amber-300 mb-0.5">${mm}/${dd}(${DAY_NAMES[i]}) 일정</div>
+                        <div class="week-tooltip-body whitespace-pre-wrap break-words"></div>
+                    </div>
+                `;
+
                 html += `
-                    <div onclick="selectDateFromWeek('${dateStr}')" class="rounded-lg p-2 transition cursor-pointer ${cardClass}">
+                    <div onclick="selectDateFromWeek('${dateStr}')" class="week-card-wrap rounded-lg p-2 transition cursor-pointer ${cardClass}">
+                        ${hoverTooltipHtml}
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-xs font-extrabold ${dayColor}">${mm}/${dd}(${DAY_NAMES[i]})</span>
                             <div class="flex items-center gap-1">
@@ -979,6 +1089,8 @@
                         <input type="text"
                             value="${escapeHtml(noteVal)}"
                             onclick="event.stopPropagation()"
+                            oncompositionstart="handleCompositionStart()"
+                            oncompositionend="handleCompositionEnd(() => handleWeekDayNoteChange('${dateStr}', this.value))"
                             oninput="handleWeekDayNoteChange('${dateStr}', this.value)"
                             placeholder="주간 일정·메모..."
                             class="w-full text-xs bg-white border border-slate-200 rounded px-2 py-1 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#21375B]">
@@ -986,6 +1098,19 @@
                 `;
             }
             container.innerHTML = html;
+        }
+
+        function updateWeekCardTooltipDom(dateStr, val) {
+            const tip = document.getElementById(`weekTooltip_${dateStr}`);
+            if (!tip) return;
+            const body = tip.querySelector('.week-tooltip-body');
+            if (val && val.trim()) {
+                if (body) body.textContent = val;
+                tip.classList.remove('hidden');
+            } else {
+                if (body) body.textContent = '';
+                tip.classList.add('hidden');
+            }
         }
 
         function renderDateHeader() {
@@ -1007,7 +1132,10 @@
         function renderDailyNote() {
             const noteKey = `${appData.activeClassId}_${currentDate}`;
             document.getElementById('dailyNoteTitle').textContent = `${formatDateKorean(currentDate)} 당일 특이사항`;
-            document.getElementById('dailyNoteInput').value = appData.dailyNotes[noteKey] || '';
+            const inputEl = document.getElementById('dailyNoteInput');
+            if (document.activeElement !== inputEl) {
+                inputEl.value = appData.dailyNotes[noteKey] || '';
+            }
         }
 
         function getFilteredStudentsForDate(dateStr) {
@@ -1072,9 +1200,13 @@
                 const rec = dateRecords[st.id] || {};
                 const att = rec.attendance || '';
                 const hw = rec.homework || '';
-                const reason = rec.reason || '';
+                const attReason = rec.attReason || '';
+                const hwReason = rec.reason || '';
                 const memo = rec.memo || '';
                 const daysLabel = (st.days || []).sort((a, b) => a - b).map(d => DAY_NAMES[d]).join('·');
+
+                const showAttReason = att === '지각' || att === '결석' || att === '보강';
+                const showHwReason = hw === '△' || hw === 'X';
 
                 const attBtns = attOptions.map(opt => {
                     const active = att === opt;
@@ -1100,6 +1232,26 @@
                     return `<button type="button" onclick="setHomework('${st.id}', '${opt}')" class="px-2.5 py-1 rounded-md border text-xs font-bold transition ${cls}">${opt}</button>`;
                 }).join('');
 
+                const attReasonInputHtml = showAttReason ? `
+                    <input type="text"
+                        value="${escapeHtml(attReason)}"
+                        oncompositionstart="handleCompositionStart()"
+                        oncompositionend="handleCompositionEnd(() => setRecordField('${st.id}', 'attReason', this.value))"
+                        oninput="setRecordField('${st.id}', 'attReason', this.value)"
+                        placeholder="${att} 사유 입력"
+                        class="w-44 px-2 py-0.5 bg-amber-50/70 border border-amber-300 rounded text-[11px] text-slate-800 placeholder:text-amber-700/60 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#21375B]">
+                ` : '';
+
+                const hwReasonInputHtml = showHwReason ? `
+                    <input type="text"
+                        value="${escapeHtml(hwReason)}"
+                        oncompositionstart="handleCompositionStart()"
+                        oncompositionend="handleCompositionEnd(() => setRecordField('${st.id}', 'reason', this.value))"
+                        oninput="setRecordField('${st.id}', 'reason', this.value)"
+                        placeholder="숙제 미완료(${hw}) 사유"
+                        class="w-40 px-2 py-0.5 bg-rose-50/60 border border-rose-300 rounded text-[11px] text-slate-800 placeholder:text-rose-700/60 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#21375B]">
+                ` : '';
+
                 return `
                     <tr class="hover:bg-slate-50/80 transition">
                         <td class="py-2.5 px-2.5 text-center text-xs font-bold text-slate-400">${idx + 1}</td>
@@ -1111,16 +1263,25 @@
                             <div class="text-[11px] text-slate-400 mt-0.5">${daysLabel || '요일 미지정'}</div>
                         </td>
                         <td class="py-2.5 px-3">
-                            <div class="flex items-center justify-center gap-1">${attBtns}</div>
+                            <div class="flex flex-col items-center gap-1">
+                                <div class="flex items-center justify-center gap-1">${attBtns}</div>
+                                ${attReasonInputHtml}
+                            </div>
                         </td>
                         <td class="py-2.5 px-3">
                             <div class="flex flex-col items-center gap-1">
                                 <div class="flex items-center justify-center gap-1">${hwBtns}</div>
-                                <input type="text" value="${escapeHtml(reason)}" oninput="setRecordField('${st.id}', 'reason', this.value)" placeholder="결석·미완료 사유" class="w-40 px-2 py-0.5 bg-slate-50 border border-slate-200 rounded text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#21375B]">
+                                ${hwReasonInputHtml}
                             </div>
                         </td>
                         <td class="py-2.5 px-3">
-                            <input type="text" value="${escapeHtml(memo)}" oninput="setRecordField('${st.id}', 'memo', this.value)" placeholder="오늘 학습 내용·진도 메모" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B]">
+                            <input type="text"
+                                value="${escapeHtml(memo)}"
+                                oncompositionstart="handleCompositionStart()"
+                                oncompositionend="handleCompositionEnd(() => setRecordField('${st.id}', 'memo', this.value))"
+                                oninput="setRecordField('${st.id}', 'memo', this.value)"
+                                placeholder="오늘 학습 내용·진도 메모"
+                                class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B]">
                         </td>
                         <td class="py-2.5 px-3 text-right">
                             <div class="inline-flex items-center gap-1">
@@ -1332,6 +1493,7 @@
         window.handleWeekDayNoteChange = function(dateStr, val) {
             const noteKey = `${appData.activeClassId}_${dateStr}`;
             appData.dailyNotes[noteKey] = val;
+            updateWeekCardTooltipDom(dateStr, val);
             if (dateStr === currentDate) {
                 document.getElementById('dailyNoteInput').value = val;
             }
@@ -1642,7 +1804,7 @@
             return '확인 전';
         }
 
-        function buildParentNoteByStatus(name, att, hw, memo, reason) {
+        function buildParentNoteByStatus(name, att, hw, memo, attReason, hwReason) {
             const notes = [];
             if (att === '결석') {
                 notes.push(`${name} 학생 오늘 결석하여, 다음 수업 때 놓친 진도와 보강 일정을 꼼꼼히 챙겨드리겠습니다.`);
@@ -1663,7 +1825,8 @@
             }
 
             if (memo) notes.push(`수업 내용: ${memo}`);
-            if (reason) notes.push(`참고 사유: ${reason}`);
+            if (attReason) notes.push(`출결 사유: ${attReason}`);
+            if (hwReason) notes.push(`숙제 사유: ${hwReason}`);
             return notes.join(' ');
         }
 
@@ -1685,7 +1848,14 @@
             const className = cls ? cls.name : '수업';
             const attLabel = formatAttendanceForParent(rec.attendance || '');
             const hwLabel = formatHomeworkForParent(rec.homework || '');
-            const detailLine = buildParentNoteByStatus(st.name, rec.attendance || '', rec.homework || '', rec.memo || '', rec.reason || '');
+            const detailLine = buildParentNoteByStatus(
+                st.name,
+                rec.attendance || '',
+                rec.homework || '',
+                rec.memo || '',
+                rec.attReason || '',
+                rec.reason || ''
+            );
 
             const msg = [
                 `안녕하세요 학부모님 :) 오늘 ${dateLabel} [${className}] ${st.name} 학생 수업 소식 전해드립니다.`,
@@ -1733,7 +1903,7 @@
                 const rec = dateRecords[st.id] || {};
                 const attLabel = formatAttendanceForParent(rec.attendance || '');
                 const hwLabel = formatHomeworkForParent(rec.homework || '');
-                const extra = [rec.memo, rec.reason].filter(Boolean).join(' / ');
+                const extra = [rec.memo, rec.attReason, rec.reason].filter(Boolean).join(' / ');
                 return `• ${st.name} | 출석: ${attLabel} · 숙제: ${hwLabel}${extra ? ` (${extra})` : ''}`;
             });
 
