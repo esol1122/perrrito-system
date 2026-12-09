@@ -414,7 +414,7 @@
         </div>
     </div>
 
-    <!-- ================= 모달 3: 학부모·학생 문자 발송 모달 ================= -->
+    <!-- ================= 모달 3: 문자 안내 복사 모달 ================= -->
     <div id="smsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
             <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
@@ -425,7 +425,7 @@
             </div>
             <div class="p-5 space-y-3.5">
                 <div id="smsTargetSelectorBox" class="hidden">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">발송 대상 선택</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">안내 대상 선택</label>
                     <select id="smsTargetFilter" onchange="updateBulkSmsPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800">
                         <option value="all">당일 등원 예정 학생 전체</option>
                         <option value="absent">지각 / 결석 학생만</option>
@@ -435,25 +435,18 @@
 
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="text-xs font-bold text-slate-700">문자 내용 (수정 가능)</label>
+                        <label class="text-xs font-bold text-slate-700">문자 내용 (필요 시 수정 가능)</label>
                         <span id="smsRecipientInfo" class="text-[11px] font-bold text-[#21375B]"></span>
                     </div>
-                    <textarea id="smsMessageText" rows="6" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 leading-relaxed focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B]"></textarea>
+                    <textarea id="smsMessageText" rows="8" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 leading-relaxed focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#21375B]"></textarea>
                 </div>
 
-                <div id="smsSingleActions" class="flex flex-wrap justify-end gap-2 pt-1">
-                    <button onclick="copySmsText()" class="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold">
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeSmsModal()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">닫기</button>
+                    <button type="button" onclick="copySmsText()" class="flex items-center gap-1.5 px-4 py-2 bg-[#21375B] hover:bg-[#192a46] text-white rounded-lg text-xs font-bold shadow-xs">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                         <span>내용 복사</span>
                     </button>
-                    <a id="smsStudentLink" href="#" class="hidden flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">
-                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-                        <span>학생 문자앱</span>
-                    </a>
-                    <a id="smsParentLink" href="#" class="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold">
-                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                        <span>학부모 문자앱</span>
-                    </a>
                 </div>
             </div>
         </div>
@@ -474,7 +467,7 @@
             <div class="p-5 space-y-4 text-xs text-slate-600">
                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1.5 text-emerald-950">
                     <p class="font-extrabold text-sm">현재 실시간 공유 서버(perrrito)가 기본 연결되어 있습니다!</p>
-                    <p>다른 선생님께는 아래 <strong>[현재 사이트 주소 복사]</strong>를 눌러 카톡으로 보내주시면, 별도 설정 없이 링크만 열어도 즉시 같은 화면을 함께 수정할 수 있습니다.</p>
+                    <p>다른 선생님께는 아래 <strong>[주소 복사]</strong>를 눌러 카톡으로 보내주시면, 별도 설정 없이 링크만 열어도 즉시 같은 화면을 함께 수정할 수 있습니다.</p>
                 </div>
 
                 <div>
@@ -536,6 +529,13 @@
             const dateObj = new Date(y, m - 1, d);
             const dayName = DAY_NAMES[dateObj.getDay()];
             return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}(${dayName})`;
+        }
+
+        function formatDateFullKorean(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const dayName = DAY_NAMES[dateObj.getDay()];
+            return `${m}월 ${d}일(${dayName})`;
         }
 
         function getDayOfWeek(dateStr) {
@@ -981,7 +981,7 @@
                         </td>
                         <td class="py-2.5 px-3 text-right">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openSingleSmsModal('${st.id}')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 rounded text-xs font-bold" title="문자 발송">문자</button>
+                                <button type="button" onclick="openSingleSmsModal('${st.id}')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 rounded text-xs font-bold" title="문자 문구 복사">문자</button>
                                 <button type="button" onclick="openEditStudentModal('${st.id}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-bold" title="연락처 및 특이사항 보기/수정">특이사항</button>
                                 <button type="button" onclick="deleteStudent('${st.id}')" class="p-1 text-slate-400 hover:text-rose-600 rounded" title="학생 삭제">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1483,7 +1483,39 @@
             }).join('');
         }
 
-        // ================= 문자 발송 모달 =================
+        // ================= 따뜻한 학부모·학생 문자 안내 모달 =================
+        function getAttendanceStatusText(att) {
+            if (att === '출석') return '출석 (정상 등원)';
+            if (att === '지각') return '지각';
+            if (att === '결석') return '결석';
+            if (att === '보강') return '보강 참여';
+            return '미확인';
+        }
+
+        function getHomeworkStatusText(hw) {
+            if (hw === 'O') return '완료 (O)';
+            if (hw === '△') return '일부 미완료 (△)';
+            if (hw === 'X') return '미완료 (X)';
+            if (hw === '-') return '과제 없음 (-)';
+            return '미확인';
+        }
+
+        function buildFriendlyAttendanceDetail(name, att) {
+            if (att === '출석') return `${name} 학생 오늘 수업에 제시간에 잘 등원하여 성실히 참여했습니다.`;
+            if (att === '지각') return `${name} 학생 오늘 등원이 조금 늦었으나, 수업에는 집중해서 잘 참여했습니다.`;
+            if (att === '결석') return `${name} 학생 오늘 결석하여, 다음 수업 때 보강 및 진도 안내를 꼼꼼히 도와드리겠습니다.`;
+            if (att === '보강') return `${name} 학생 오늘 보강 수업에 성실히 참여하여 부족한 부분을 잘 채웠습니다.`;
+            return `${name} 학생 오늘 수업 진행 내용 전해드립니다.`;
+        }
+
+        function buildFriendlyHomeworkDetail(hw) {
+            if (hw === 'O') return `숙제를 꼼꼼하게 모두 잘 해왔습니다. 따뜻하게 칭찬해 주세요!`;
+            if (hw === '△') return `숙제 중 일부가 덜 되어 다음 수업 시간까지 마무리해 오기로 했습니다.`;
+            if (hw === 'X') return `숙제가 아직 진행되지 않아 가정에서도 한 번 더 챙겨봐 주시면 감사하겠습니다.`;
+            if (hw === '-') return `오늘은 별도 과제가 없었습니다.`;
+            return `숙제 점검 전입니다.`;
+        }
+
         window.openSingleSmsModal = function(studentId) {
             const st = appData.students.find(s => s.id === studentId);
             if (!st) return;
@@ -1492,47 +1524,41 @@
 
             document.getElementById('smsModalTitle').textContent = `${st.name} 학생 문자 안내`;
             document.getElementById('smsTargetSelectorBox').classList.add('hidden');
-            document.getElementById('smsSingleActions').classList.remove('hidden');
 
             const phones = [];
             if (st.studentPhone) phones.push(`학생: ${st.studentPhone}`);
             if (st.parentPhone) phones.push(`학부모: ${st.parentPhone}`);
             document.getElementById('smsRecipientInfo').textContent = phones.join(' / ') || '연락처 미등록';
 
-            const attText = rec.attendance || '미확인';
-            const hwText = rec.homework || '미확인';
-            const memoLine = rec.memo ? `\n- 학습내용: ${rec.memo}` : '';
-            const reasonLine = rec.reason ? `\n- 비고: ${rec.reason}` : '';
+            const dateLabel = formatDateFullKorean(currentDate);
+            const className = cls ? cls.name : '수업';
+            const attLabel = getAttendanceStatusText(rec.attendance || '');
+            const hwLabel = getHomeworkStatusText(rec.homework || '');
 
-            const msg = `[${cls ? cls.name : '학원'}] ${formatDateKorean(currentDate)} 수업 안내\n${st.name} 학생 오늘 출결은 [${attText}], 숙제 점검은 [${hwText}]입니다.${memoLine}${reasonLine}`;
-            document.getElementById('smsMessageText').value = msg;
+            const lines = [
+                `안녕하세요, 학부모님 :)`,
+                `${dateLabel} [${className}] ${st.name} 학생 안내드립니다.`,
+                ``,
+                `• 출석 여부: ${attLabel}`,
+                `  ${buildFriendlyAttendanceDetail(st.name, rec.attendance || '')}`,
+                `• 숙제 여부: ${hwLabel}`,
+                `  ${buildFriendlyHomeworkDetail(rec.homework || '')}`
+            ];
 
-            const studentLink = document.getElementById('smsStudentLink');
-            if (st.studentPhone) {
-                studentLink.href = `sms:${st.studentPhone.replace(/[^0-9]/g, '')}?body=${encodeURIComponent(msg)}`;
-                studentLink.classList.remove('hidden');
-            } else {
-                studentLink.classList.add('hidden');
-            }
+            if (rec.memo) lines.push(`• 오늘 학습 내용: ${rec.memo}`);
+            if (rec.reason) lines.push(`• 참고 및 사유: ${rec.reason}`);
 
-            const parentLink = document.getElementById('smsParentLink');
-            if (st.parentPhone) {
-                parentLink.href = `sms:${st.parentPhone.replace(/[^0-9]/g, '')}?body=${encodeURIComponent(msg)}`;
-                parentLink.classList.remove('hidden');
-            } else {
-                parentLink.classList.add('hidden');
-            }
+            lines.push(``);
+            lines.push(`오늘도 아이와 함께해 주셔서 감사하며, 궁금하신 점은 언제든 편하게 연락 주세요!`);
 
+            document.getElementById('smsMessageText').value = lines.join('\n');
             document.getElementById('smsModal').classList.remove('hidden');
             lucide.createIcons();
         };
 
         window.openBulkSmsModal = function() {
-            document.getElementById('smsModalTitle').textContent = `${formatDateKorean(currentDate)} 일괄 문자 요약`;
+            document.getElementById('smsModalTitle').textContent = `${formatDateFullKorean(currentDate)} 일괄 안내 문구`;
             document.getElementById('smsTargetSelectorBox').classList.remove('hidden');
-            document.getElementById('smsSingleActions').classList.remove('hidden');
-            document.getElementById('smsStudentLink').classList.add('hidden');
-            document.getElementById('smsParentLink').classList.add('hidden');
             updateBulkSmsPreview();
             document.getElementById('smsModal').classList.remove('hidden');
             lucide.createIcons();
@@ -1553,16 +1579,24 @@
 
             document.getElementById('smsRecipientInfo').textContent = `대상 ${filtered.length}명`;
             if (filtered.length === 0) {
-                document.getElementById('smsMessageText').value = '해당 조건의 학생이 없습니다.';
+                document.getElementById('smsMessageText').value = '해당 조건에 맞는 학생이 없습니다.';
                 return;
             }
 
+            const dateLabel = formatDateFullKorean(currentDate);
+            const className = cls ? cls.name : '수업';
             const lines = filtered.map(st => {
                 const rec = dateRecords[st.id] || {};
-                return `• ${st.name}: 출결[${rec.attendance || '-'}] / 숙제[${rec.homework || '-'}]${rec.reason ? ` (${rec.reason})` : ''}`;
+                const attShort = rec.attendance || '미확인';
+                const hwShort = rec.homework === 'O' ? '완료' : (rec.homework === '△' ? '일부 미완료' : (rec.homework === 'X' ? '미완료' : (rec.homework === '-' ? '과제없음' : '미확인')));
+                const extra = [rec.memo, rec.reason].filter(Boolean).join(' / ');
+                return `• ${st.name} | 출석: ${attShort} · 숙제: ${hwShort}${extra ? ` (${extra})` : ''}`;
             });
 
-            document.getElementById('smsMessageText').value = `[${cls ? cls.name : '학원'} ${formatDateKorean(currentDate)} 리포트]\n` + lines.join('\n');
+            document.getElementById('smsMessageText').value =
+                `안녕하세요, 학부모님 :)\n${dateLabel} [${className}] 출석 및 숙제 현황 전해드립니다.\n\n` +
+                lines.join('\n') +
+                `\n\n항상 관심 가져주셔서 감사드리며, 편하실 때 언제든 말씀 주세요!`;
         };
 
         window.closeSmsModal = function() {
@@ -1572,7 +1606,7 @@
         window.copySmsText = function() {
             const text = document.getElementById('smsMessageText').value;
             navigator.clipboard.writeText(text).then(() => {
-                showToast('문자 내용이 클립보드에 복사되었습니다.');
+                showToast('문자 내용이 복사되었습니다! 원하는 곳에 붙여넣기 하세요.');
             });
         };
 
